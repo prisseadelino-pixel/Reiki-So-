@@ -435,7 +435,7 @@
         <img src="https://i49.servimg.com/u/f49/11/31/89/70/picsar11.jpg" alt="Logo Harmonie Intérieure" class="app-logo">
         <h1 contenteditable="true" oninput="saveHeader()">Harmonie Intérieure</h1>
         <p contenteditable="true" oninput="saveHeader()">Reiki-So : l'alliance de la Sophrologie et du Reiki</p>
-        <div class="admin-bar"><button id="auth-btn" class="admin-btn" onclick="toggleAuth()">🔐 Se connecter pour modifier</button></div>
+        <div class="admin-bar"><button id="auth-btn" class="admin-btn" onclick="toggleAuth()">🔐 Se connecter pour modifier</button><button id="logout-btn" class="admin-btn" style="display:none" onclick="auth.signOut()">Déconnecter</button></div>
     </header>
 
     <div class="container">
@@ -1383,12 +1383,13 @@
             document.body.classList.toggle('editing', on);
             document.querySelectorAll('[contenteditable]').forEach(el => el.setAttribute('contenteditable', on ? 'true' : 'false'));
             const btn = document.getElementById('auth-btn');
-            btn.textContent = on ? '✅ Mode édition activé — toucher pour se déconnecter' : '🔐 Se connecter pour modifier';
+            btn.textContent = on ? '✅ Mode édition activé' : '🔐 Se connecter pour modifier';
             btn.classList.toggle('on', on);
+            document.getElementById('logout-btn').style.display = on ? '' : 'none';
         }
         function toggleAuth() {
             if (currentUser) {
-                if (confirm('Tu es connecté en mode édition. Te déconnecter ?')) auth.signOut();
+                return;
             } else {
                 const provider = new firebase.auth.GoogleAuthProvider();
                 auth.signInWithPopup(provider).catch(e => alert('Connexion Google impossible : ' + e.code));
