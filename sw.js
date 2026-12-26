@@ -1,5 +1,5 @@
-const CACHE = 'harmonie-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './Picsart_26-10-24_18-57-16-499.png'];
+const CACHE = 'harmonie-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
