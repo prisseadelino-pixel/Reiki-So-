@@ -8,6 +8,10 @@
     <!-- SDK Firebase Compat -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#5b7065">
+    <link rel="apple-touch-icon" href="icon-192.png">
 
     <style>
         :root {
@@ -412,6 +416,17 @@
             border-top: 1px solid var(--border-color);
             outline: none;
         }
+    
+        body:not(.editing) .delete-exercise-btn,
+        body:not(.editing) .photo-controls,
+        body:not(.editing) .add-exercise-btn { display: none !important; }
+        body:not(.editing) .photo-slot { pointer-events: none; }
+        body:not(.editing) [contenteditable] { outline: none; }
+        .admin-bar { display:flex; gap:.6rem; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:1rem; }
+        .admin-btn { background:rgba(255,255,255,.16); color:#fff; border:1.5px solid rgba(255,255,255,.75); border-radius:999px; padding:.45rem 1rem; font-size:.95rem; cursor:pointer; }
+        .admin-btn.on { background:#fff; color:#3e5246; font-weight:700; }
+        #save-status { position:fixed; left:50%; bottom:18px; transform:translateX(-50%) translateY(80px); background:#3e5246; color:#fff; padding:.6rem 1.1rem; border-radius:999px; font-size:.95rem; box-shadow:0 6px 20px rgba(0,0,0,.25); transition:transform .3s; z-index:999; }
+        #save-status.show { transform:translateX(-50%) translateY(0); }
     </style>
 </head>
 <body onload="loadSavedData()">
@@ -420,6 +435,7 @@
         <img src="https://i49.servimg.com/u/f49/11/31/89/70/picsar11.jpg" alt="Logo Harmonie Intérieure" class="app-logo">
         <h1 contenteditable="true" oninput="saveHeader()">Harmonie Intérieure</h1>
         <p contenteditable="true" oninput="saveHeader()">Reiki-So : l'alliance de la Sophrologie et du Reiki</p>
+        <div class="admin-bar"><button id="auth-btn" class="admin-btn" onclick="toggleAuth()">🔐 Se connecter pour modifier</button></div>
     </header>
 
     <div class="container">
@@ -1351,6 +1367,46 @@
 
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
+        const auth = firebase.auth();
+        let currentUser = null;
+        const saveTimers = {};
+        let statusTimer = null;
+        function showStatus(msg) {
+            const el = document.getElementById('save-status');
+            el.textContent = msg; el.classList.add('show');
+            clearTimeout(statusTimer);
+            statusTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+        function applyEditMode() {
+            const on = !!currentUser;
+            document.body.classList.toggle('editing', on);
+            document.querySelectorAll('[contenteditable]').forEach(el => el.setAttribute('contenteditable', on ? 'true' : 'false'));
+            const btn = document.getElementById('auth-btn');
+            btn.textContent = on ? '✅ Mode édition activé — toucher pour se déconnecter' : '🔐 Se connecter pour modifier';
+            btn.classList.toggle('on', on);
+        }
+        function toggleAuth() {
+            if (currentUser) {
+                if (confirm('Tu es connecté en mode édition. Te déconnecter ?')) auth.signOut();
+            } else {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                auth.signInWithPopup(provider).catch(e => alert('Connexion Google impossible : ' + e.code));
+            }
+        }
+        auth.onAuthStateChanged(user => { currentUser = user; applyEditMode(); });
+        function saveDoc(id, data) {
+            if (!currentUser) return;
+            clearTimeout(saveTimers[id]);
+            saveTimers[id] = setTimeout(() => {
+                showStatus('Enregistrement…');
+                db.collection('appData').doc(id).set(Object.assign({}, data, { updatedAt: new Date() }))
+                    .then(() => showStatus('Enregistré ✓'))
+                    .catch(() => showStatus('⚠️ Échec de l\'enregistrement'));
+            }, 1200);
+        }
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+        }
 
         function switchTab(tabId, event) {
             const sections = document.querySelectorAll('.section-content');
@@ -1413,6 +1469,7 @@
             const container = btn.closest('.protocols-container');
             const list = step.parentElement;
             if (list.querySelectorAll('.exercise-step').length > 1) {
+                if (!confirm('Supprimer cet exercice ?')) return;
                 list.removeChild(step);
                 saveTheme(container);
             } else {
@@ -1438,6 +1495,7 @@
             const gallery = stepDiv.querySelector('.photo-gallery');
             const slots = gallery.querySelectorAll('.photo-slot');
             if (slots.length > 1) {
+                if (!confirm('Retirer la dernière photo ?')) return;
                 gallery.removeChild(slots[slots.length - 1]);
                 saveTheme(container);
             }
@@ -1491,38 +1549,24 @@
         // ENREGISTREMENTS INDÉPENDANTS
         function saveTheme(container) {
             const themeId = container.id;
-            db.collection("appData").doc("theme_" + themeId).set({
-                html: container.innerHTML,
-                updatedAt: new Date()
-            }).catch((error) => { console.error("Erreur : ", error); });
+            saveDoc("theme_" + themeId, { html: container.innerHTML });
         }
 
         function saveMenu() {
             const menuContent = document.getElementById('theme-menu').innerHTML;
-            db.collection("appData").doc("menu_thematiques").set({
-                html: menuContent,
-                updatedAt: new Date()
-            }).catch((error) => { console.error("Erreur : ", error); });
+            saveDoc("menu_thematiques", { html: menuContent });
         }
 
         function saveHome() {
             const homeContent = document.getElementById('accueil').innerHTML;
-            db.collection("appData").doc("page_accueil").set({
-                html: homeContent,
-                updatedAt: new Date()
-            }).catch((error) => { console.error("Erreur : ", error); });
+            saveDoc("page_accueil", { html: homeContent });
         }
 
         function saveHeader() {
             const headerTitle = document.querySelector('header h1').innerHTML;
             const headerSub = document.querySelector('header p').innerHTML;
             const footerText = document.querySelector('footer').innerHTML;
-            db.collection("appData").doc("header_footer").set({
-                title: headerTitle,
-                subtitle: headerSub,
-                footer: footerText,
-                updatedAt: new Date()
-            }).catch((error) => { console.error("Erreur : ", error); });
+            saveDoc("header_footer", { title: headerTitle, subtitle: headerSub, footer: footerText });
         }
 
         // CHARGEMENT DE TOUTES LES DONNÉES AU DÉMARRAGE
@@ -1561,9 +1605,10 @@
                     }
                 });
             });
-            console.log("Chargement complet réussi !");
+            setTimeout(applyEditMode, 1500);
         }
     </script>
 
+<div id="save-status"></div>
 </body>
 </html>
