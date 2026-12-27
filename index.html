@@ -419,7 +419,7 @@
     
         body:not(.editing) .delete-exercise-btn,
         body:not(.editing) .photo-controls,
-        body:not(.editing) .add-exercise-btn { display: none !important; }
+        body:not(.editing) .add-exercise-btn, body:not(.editing) #import-fiches-btn { display: none !important; }
         body:not(.editing) .photo-slot { pointer-events: none; }
         body:not(.editing) [contenteditable] { outline: none; }
         .admin-bar { display:flex; gap:.6rem; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:1rem; }
@@ -435,7 +435,7 @@
         <img src="https://i49.servimg.com/u/f49/11/31/89/70/picsar11.jpg" alt="Logo Harmonie Intérieure" class="app-logo">
         <h1 contenteditable="true" oninput="saveHeader()">Reiki- So</h1>
         <p contenteditable="true" oninput="saveHeader()">L'alliance de la Sophrologie et du Reiki</p>
-        <div class="admin-bar"><button id="auth-btn" class="admin-btn" onclick="toggleAuth()">🔐 Se connecter pour modifier</button><button id="logout-btn" class="admin-btn" style="display:none" onclick="auth.signOut()">Déconnecter</button></div>
+        <div class="admin-bar"><button id="auth-btn" class="admin-btn" onclick="toggleAuth()">🔐 Se connecter pour modifier</button><button id="import-fiches-btn" class="admin-btn" onclick="importerFichesJennyfer()">📷 Importer les fiches de Jennyfer</button><button id="logout-btn" class="admin-btn" style="display:none" onclick="auth.signOut()">Déconnecter</button></div>
     </header>
 
     <div class="container">
@@ -1549,6 +1549,35 @@
         }
 
         // ENREGISTREMENTS INDÉPENDANTS
+
+        const FICHE_PAR_EXERCICE = [
+            ['exercice du cou','rotations-cerebrales'],['pompage','pompage-epaules'],
+            ['moulinets','moulinets'],['prana','prana'],['nauli','nauli'],
+            ['foetal','creve-coeur-foetal'],['chameau','creve-coeur-chameau'],
+            ['perception des jambes','perception-jambes'],['perception verticale','perception-verticale'],
+            ['tra tac','tra-tac'],['vivance des valeurs','vivance-valeurs'],
+            ['vivance de la liberte','vivance-liberte']
+        ];
+        function importerFichesJennyfer() {
+            if (!currentUser) { alert('Connecte-toi en mode édition pour importer les fiches.'); return; }
+            let ajoutees = 0; const themesModifies = new Set();
+            document.querySelectorAll('.exercise-step').forEach(step => {
+                const titre = (step.querySelector('h4')||{}).textContent || '';
+                const norm = titre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+                const paire = FICHE_PAR_EXERCICE.find(([mot]) => norm.includes(mot));
+                if (!paire || typeof FICHES_JENNYFER === 'undefined') return;
+                const cle = paire[1];
+                if (step.querySelector('img[data-fiche="' + cle + '"]')) return;
+                const gallery = step.querySelector('.photo-gallery'); if (!gallery) return;
+                let slot = Array.from(gallery.querySelectorAll('.photo-slot')).find(sl => !sl.querySelector('img'));
+                if (!slot) { slot = document.createElement('div'); slot.className='photo-slot'; slot.setAttribute('onclick',"this.querySelector('input').click()"); gallery.appendChild(slot); }
+                slot.innerHTML = '<img data-fiche="' + cle + '" src="' + FICHES_JENNYFER[cle] + '" alt="Fiche exercice"><input type="file" accept="image/*" onchange="previewImage(event, this)">';
+                ajoutees++;
+                const cont = step.closest('.protocols-container'); if (cont) themesModifies.add(cont);
+            });
+            themesModifies.forEach(cont => saveTheme(cont));
+            showStatus(ajoutees ? ('📷 ' + ajoutees + ' fiches importées, enregistrement…') : 'Fiches déjà importées ✓');
+        }
         function saveTheme(container) {
             const themeId = container.id;
             saveDoc("theme_" + themeId, { html: container.innerHTML });
@@ -1612,5 +1641,6 @@
     </script>
 
 <div id="save-status"></div>
+<script src="./fiches.js"></script>
 </body>
 </html>
