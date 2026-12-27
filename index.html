@@ -425,6 +425,11 @@
         .admin-bar { display:flex; gap:.6rem; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:1rem; }
         .admin-btn { background:rgba(255,255,255,.16); color:#fff; border:1.5px solid rgba(255,255,255,.75); border-radius:999px; padding:.45rem 1rem; font-size:.95rem; cursor:pointer; }
         .admin-btn.on { background:#fff; color:#3e5246; font-weight:700; }
+
+        .fiches-galerie { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:1rem; margin-top:1rem; }
+        .fiche-carte { background:#fff; border-radius:12px; padding:.6rem; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+        .fiche-carte img { width:100%; height:auto; border-radius:8px; display:block; }
+        .fiche-carte p { margin:.5rem 0 .2rem; font-weight:700; color:#3e5246; text-align:center; }
         #save-status { position:fixed; left:50%; bottom:18px; transform:translateX(-50%) translateY(80px); background:#3e5246; color:#fff; padding:.6rem 1.1rem; border-radius:999px; font-size:.95rem; box-shadow:0 6px 20px rgba(0,0,0,.25); transition:transform .3s; z-index:999; }
         #save-status.show { transform:translateX(-50%) translateY(0); }
     </style>
@@ -443,6 +448,7 @@
         <div class="nav-tabs">
             <button class="tab-btn active" onclick="switchTab('accueil', event)">Accueil</button>
             <button class="tab-btn" onclick="switchTab('protocoles', event)">15 Thématiques</button>
+            <button class="tab-btn" onclick="switchTab('fiches', event)">📷 Fiches exercices</button>
         </div>
 
         <!-- Section Accueil -->
@@ -452,6 +458,14 @@
                 <p contenteditable="true">Chaque thématique propose une séance complète et structurée de <strong>45 à 60 minutes</strong>, associant vos exercices de sophrologie officiels et des approches énergétiques Reiki adaptées.</p>
                 <p contenteditable="true">Vous pouvez modifier tous les textes, ajouter/supprimer des exercices ou des photos : tout est enregistré automatiquement sur le cloud.</p>
             </div>
+        </div>
+
+
+        <!-- Section Fiches exercices -->
+        <div id="fiches" class="section-content">
+            <h2>📷 Fiches exercices de sophrologie</h2>
+            <p>Toutes les fiches illustrées des exercices, à consulter librement.</p>
+            <div id="fiches-galerie" class="fiches-galerie"></div>
         </div>
 
         <!-- Section 15 Thématiques -->
@@ -1558,6 +1572,17 @@
             ['tra tac','tra-tac'],['vivance des valeurs','vivance-valeurs'],
             ['vivance de la liberte','vivance-liberte']
         ];
+
+        function afficherFiches() {
+            const gal = document.getElementById('fiches-galerie');
+            if (!gal || typeof FICHES_JENNYFER === 'undefined' || gal.children.length) return;
+            Object.keys(FICHES_TITRES).forEach(cle => {
+                const carte = document.createElement('div'); carte.className = 'fiche-carte';
+                carte.innerHTML = '<img src="' + FICHES_JENNYFER[cle] + '" alt="' + FICHES_TITRES[cle] + '" loading="lazy"><p>' + FICHES_TITRES[cle] + '</p>';
+                gal.appendChild(carte);
+            });
+        }
+        window.addEventListener('load', afficherFiches);
         function importerFichesJennyfer() {
             if (!currentUser) { alert('Connecte-toi en mode édition pour importer les fiches.'); return; }
             let ajoutees = 0; const themesModifies = new Set();
