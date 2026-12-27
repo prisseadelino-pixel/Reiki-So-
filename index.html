@@ -390,6 +390,9 @@
             cursor: pointer;
         }
 
+
+        .photo-delete-btn { position:absolute; top:4px; right:4px; width:28px; height:28px; border:none; border-radius:50%; background:rgba(180,40,40,.92); color:#fff; font-size:15px; line-height:1; cursor:pointer; z-index:3; display:none; }
+        body.editing .photo-delete-btn { display:block; }
         .photo-slot img {
             display: block;
             max-width: 100%;
@@ -1584,6 +1587,33 @@
             });
         }
         window.addEventListener('load', afficherFiches);
+        window.addEventListener('load', () => setTimeout(assurerBoutonsSuppressionPhoto, 2000));
+
+        function assurerBoutonsSuppressionPhoto() {
+            document.querySelectorAll('.photo-slot').forEach(slot => {
+                if (!slot.querySelector('.photo-delete-btn')) {
+                    const b = document.createElement('button');
+                    b.className = 'photo-delete-btn'; b.type = 'button'; b.textContent = '✕';
+                    b.title = 'Supprimer cette photo';
+                    b.setAttribute('onclick', 'supprimerPhoto(event, this)');
+                    slot.appendChild(b);
+                }
+            });
+        }
+        function supprimerPhoto(event, btn) {
+            event.stopPropagation();
+            if (!confirm('Supprimer cette photo ?')) return;
+            const slot = btn.closest('.photo-slot');
+            const container = btn.closest('.protocols-container');
+            const gallery = slot.parentElement;
+            if (gallery.querySelectorAll('.photo-slot').length > 1) {
+                slot.remove();
+            } else {
+                slot.innerHTML = '<span>+ Photo</span><input type="file" accept="image/*" onchange="previewImage(event, this)">';
+                assurerBoutonsSuppressionPhoto();
+            }
+            if (container) saveTheme(container);
+        }
         function importerFichesJennyfer() {
             if (!currentUser) { alert('Connecte-toi en mode édition pour importer les fiches.'); return; }
             let ajoutees = 0; const themesModifies = new Set();
@@ -1601,7 +1631,7 @@
                 ajoutees++;
                 const cont = step.closest('.protocols-container'); if (cont) themesModifies.add(cont);
             });
-            themesModifies.forEach(cont => saveTheme(cont));
+            assurerBoutonsSuppressionPhoto(); themesModifies.forEach(cont => saveTheme(cont));
             showStatus(ajoutees ? ('📷 ' + ajoutees + ' fiches importées, enregistrement…') : 'Fiches déjà importées ✓');
         }
         function saveTheme(container) {
@@ -1658,7 +1688,7 @@
                 const themeId = cont.id;
                 db.collection("appData").doc("theme_" + themeId).get().then((doc) => {
                     if (doc.exists && doc.data().html) {
-                        cont.innerHTML = doc.data().html; applyEditMode();
+                        cont.innerHTML = doc.data().html; applyEditMode(); assurerBoutonsSuppressionPhoto();
                     }
                 });
             });
