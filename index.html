@@ -1441,7 +1441,7 @@
 
         function handleThemeClick(event) {
             // Si l'utilisateur clique pour modifier le texte, on ne change pas de page
-            if (event.target.getAttribute('contenteditable') === 'true') return;
+            if (document.body.classList.contains('editing') && event.target.getAttribute('contenteditable') === 'true') return;
             
             const card = event.target.closest('.theme-card');
             if (card) {
@@ -1630,14 +1630,14 @@
             // Charger le menu des thématiques
             db.collection("appData").doc("menu_thematiques").get().then((doc) => {
                 if (doc.exists && doc.data().html) {
-                    document.getElementById('theme-menu').innerHTML = doc.data().html;
+                    document.getElementById('theme-menu').innerHTML = doc.data().html; applyEditMode();
                 }
             });
 
             // Charger l'accueil
             db.collection("appData").doc("page_accueil").get().then((doc) => {
                 if (doc.exists && doc.data().html) {
-                    document.getElementById('accueil').innerHTML = doc.data().html;
+                    document.getElementById('accueil').innerHTML = doc.data().html; applyEditMode();
                 }
             });
 
@@ -1657,7 +1657,7 @@
                 const themeId = cont.id;
                 db.collection("appData").doc("theme_" + themeId).get().then((doc) => {
                     if (doc.exists && doc.data().html) {
-                        cont.innerHTML = doc.data().html;
+                        cont.innerHTML = doc.data().html; applyEditMode();
                     }
                 });
             });
