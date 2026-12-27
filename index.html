@@ -1396,6 +1396,7 @@
             const on = !!currentUser;
             document.body.classList.toggle('editing', on);
             document.querySelectorAll('[contenteditable]').forEach(el => el.setAttribute('contenteditable', on ? 'true' : 'false'));
+            document.querySelectorAll('#theme-menu [contenteditable]').forEach(el => el.setAttribute('contenteditable', 'false'));
             const btn = document.getElementById('auth-btn');
             btn.textContent = on ? '✅ Mode édition activé' : '🔐 Se connecter pour modifier';
             btn.classList.toggle('on', on);
