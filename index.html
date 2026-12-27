@@ -1587,7 +1587,7 @@
             });
         }
         window.addEventListener('load', afficherFiches);
-        window.addEventListener('load', () => setTimeout(assurerBoutonsSuppressionPhoto, 2000));
+        window.addEventListener('load', () => setTimeout(() => { assurerBoutonsSuppressionPhoto(); corrigerMoulinets(); }, 2500));
 
         function assurerBoutonsSuppressionPhoto() {
             document.querySelectorAll('.photo-slot').forEach(slot => {
@@ -1613,6 +1613,22 @@
                 assurerBoutonsSuppressionPhoto();
             }
             if (container) saveTheme(container);
+        }
+
+        function corrigerMoulinets() {
+            document.querySelectorAll('.exercise-step').forEach(step => {
+                const titre = (step.querySelector('h4')||{}).textContent || '';
+                if (!titre.toLowerCase().includes('moulinets')) return;
+                let remplaces = 0;
+                const walker = document.createTreeWalker(step, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode()) && remplaces < 2) {
+                    if (node.textContent.trim() === '1 fois') { node.textContent = node.textContent.replace('1 fois','3 fois'); remplaces++; }
+                }
+                const img = step.querySelector('img[data-fiche="moulinets"]');
+                if (img && typeof FICHES_JENNYFER !== 'undefined') img.src = FICHES_JENNYFER['moulinets'];
+                if ((remplaces || img) && currentUser) { const c = step.closest('.protocols-container'); if (c) saveTheme(c); }
+            });
         }
         function importerFichesJennyfer() {
             if (!currentUser) { alert('Connecte-toi en mode édition pour importer les fiches.'); return; }

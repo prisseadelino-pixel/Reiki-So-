@@ -1,4 +1,4 @@
-const CACHE = 'harmonie-v8';
+const CACHE = 'harmonie-v9';
 const ASSETS = ['./', './index.html', './manifest.json', './fiches.js', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
